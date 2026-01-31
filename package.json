@@ -1,0 +1,20 @@
+{
+  "name": "xslt-workbench",
+  "version": "1.0.0",
+  "description": "Modern XSLT Transformation Tool with multi-step pipelines and batch processing",
+  "main": "serve.js",
+  "scripts": {
+    "start": "node serve.js",
+    "dev": "node serve.js",
+    "dark": "node serve.js --dark",
+    "light": "node serve.js --light"
+  },
+  "keywords": [
+    "xslt",
+    "xml",
+    "transformation",
+    "workbench"
+  ],
+  "author": "",
+  "license": "MIT"
+}

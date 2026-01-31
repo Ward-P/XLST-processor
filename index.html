@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XSLT Workbench - Modern XSLT Transformation Tool</title>
+    
+    <!-- CodeMirror for syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css">
+    
+    <!-- JSZip for ZIP handling -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Light Theme (default) */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f7f7f7;
+            --bg-tertiary: #ededed;
+            --bg-hover: #e5e5e5;
+            --bg-editor: #ffffff;
+            --border-color: #d9d9d9;
+            --border-focus: #0a6ed1;
+            --text-primary: #32363a;
+            --text-secondary: #6a6d70;
+            --text-muted: #89919a;
+            --accent-primary: #0a6ed1;
+            --accent-success: #107e3e;
+            --accent-warning: #e9730c;
+            --accent-error: #bb0000;
+            --accent-info: #0854a0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.1);
+            --shadow-md: 0 2px 8px rgba(0,0,0,0.12);
+            --radius: 4px;
+            --radius-lg: 8px;
+            
+            /* Syntax highlighting - Light (SAP style) */
+            --syntax-tag: #800000;
+            --syntax-bracket: #800000;
+            --syntax-attribute: #ff0000;
+            --syntax-string: #0000ff;
+            --syntax-comment: #008000;
+            --syntax-meta: #0000ff;
+            --syntax-keyword: #0000ff;
+        }
+
+        /* Dark Theme */
+        [data-theme="dark"] {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #252526;
+            --bg-tertiary: #2d2d2d;
+            --bg-hover: #3c3c3c;
+            --bg-editor: #1e1e1e;
+            --border-color: #404040;
+            --border-focus: #007acc;
+            --text-primary: #d4d4d4;
+            --text-secondary: #a0a0a0;
+            --text-muted: #6d6d6d;
+            --accent-primary: #007acc;
+            --accent-success: #4ec9b0;
+            --accent-warning: #dcdcaa;
+            --accent-error: #f14c4c;
+            --accent-info: #3794ff;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+            --shadow-md: 0 2px 8px rgba(0,0,0,0.4);
+            
+            /* Syntax highlighting - Dark (VS Code style) */
+            --syntax-tag: #569cd6;
+            --syntax-bracket: #808080;
+            --syntax-attribute: #9cdcfe;
+            --syntax-string: #ce9178;
+            --syntax-comment: #6a9955;
+            --syntax-meta: #569cd6;
+            --syntax-keyword: #c586c0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', '72', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-info));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .logo span {
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-hover);
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .theme-toggle svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        .theme-toggle .icon-sun { display: none; }
+        .theme-toggle .icon-moon { display: block; }
+        [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+        [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+        /* Controls */
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        select, input[type="number"] {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        select:hover, input[type="number"]:hover {
+            border-color: var(--accent-primary);
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(10, 110, 209, 0.2);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(0.9);
+        }
+
+        .btn-secondary {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--text-secondary);
+        }
+
+        .btn-success {
+            background: var(--accent-success);
+            color: white;
+            border-color: var(--accent-success);
+        }
+
+        .btn-success:hover {
+            filter: brightness(0.9);
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 57px);
+        }
+
+        .editors-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .input-panels {
+            display: flex;
+            flex-direction: column;
+            width: 50%;
+            border-right: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .output-panel {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            transition: background-color 0.3s;
+        }
+
+        /* Editor Panel */
+        .editor-panel {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            border-bottom: 1px solid var(--border-color);
+            transition: border-color 0.3s;
+        }
+
+        .editor-panel:last-child {
+            border-bottom: none;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            min-height: 40px;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title h3 {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .panel-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .panel-btn {
+            padding: 4px 10px;
+            font-size: 11px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .panel-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        .panel-btn.danger:hover {
+            background: rgba(187, 0, 0, 0.1);
+            color: var(--accent-error);
+            border-color: var(--accent-error);
+        }
+
+        .editor-wrapper {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Drop Zone Overlay */
+        .drop-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 110, 209, 0.1);
+            border: 2px dashed var(--accent-primary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s;
+            z-index: 100;
+            margin: 4px;
+        }
+
+        .drop-overlay.visible {
+            opacity: 1;
+        }
+
+        .drop-overlay-content {
+            text-align: center;
+            color: var(--accent-primary);
+        }
+
+        .drop-overlay-content svg {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 8px;
+        }
+
+        .drop-overlay-content p {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* CodeMirror Theme */
+        .CodeMirror {
+            height: 100% !important;
+            font-family: 'Source Code Pro', 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            background: var(--bg-editor) !important;
+            color: var(--text-primary);
+            transition: background-color 0.3s;
+        }
+
+        .CodeMirror-gutters {
+            background: var(--bg-secondary) !important;
+            border-right: 1px solid var(--border-color) !important;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .CodeMirror-linenumber {
+            color: var(--text-muted) !important;
+            padding: 0 8px !important;
+        }
+
+        .CodeMirror-cursor {
+            border-left: 2px solid var(--accent-primary) !important;
+        }
+
+        .CodeMirror-selected {
+            background: rgba(10, 110, 209, 0.15) !important;
+        }
+
+        .CodeMirror-focused .CodeMirror-selected {
+            background: rgba(10, 110, 209, 0.2) !important;
+        }
+
+        /* Dynamic Syntax Highlighting */
+        .cm-s-custom .cm-tag { color: var(--syntax-tag); font-weight: 500; }
+        .cm-s-custom .cm-bracket { color: var(--syntax-bracket); }
+        .cm-s-custom .cm-attribute { color: var(--syntax-attribute); }
+        .cm-s-custom .cm-string { color: var(--syntax-string); }
+        .cm-s-custom .cm-comment { color: var(--syntax-comment); font-style: italic; }
+        .cm-s-custom .cm-meta { color: var(--syntax-meta); }
+        .cm-s-custom .cm-keyword { color: var(--syntax-keyword); font-weight: 500; }
+        .cm-s-custom .cm-atom { color: var(--syntax-string); }
+        .cm-s-custom .cm-number { color: var(--syntax-string); }
+        .cm-s-custom .cm-qualifier { color: var(--syntax-tag); }
+        .cm-s-custom .cm-variable { color: var(--syntax-attribute); }
+        .cm-s-custom .cm-variable-2 { color: var(--syntax-keyword); }
+        .cm-s-custom .cm-def { color: var(--syntax-attribute); }
+        .cm-s-custom .cm-property { color: var(--syntax-attribute); }
+
+        .CodeMirror-matchingtag { background: rgba(10, 110, 209, 0.2); }
+        .CodeMirror-foldmarker {
+            color: var(--accent-primary);
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+            padding: 0 4px;
+        }
+
+        /* XSLT Panels Container */
+        .xslt-panels {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .xslt-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 120px;
+        }
+
+        /* Output Tabs */
+        .output-tabs {
+            display: flex;
+            gap: 2px;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .output-tab {
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .output-tab:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .output-tab.active {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .output-content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .output-view {
+            display: none;
+            height: 100%;
+        }
+
+        .output-view.active {
+            display: block;
+        }
+
+        /* HTML Preview */
+        .html-preview {
+            background: white;
+            height: 100%;
+            overflow: auto;
+        }
+
+        .html-preview iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Batch Results Navigation */
+        .batch-nav {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .batch-nav.active {
+            display: flex;
+        }
+
+        .batch-nav-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .batch-nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .nav-btn {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .batch-file-name {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-primary);
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius);
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .batch-counter {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            font-size: 11px;
+            color: var(--text-secondary);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .status-dot.success { background: var(--accent-success); }
+        .status-dot.error { background: var(--accent-error); }
+        .status-dot.processing {
+            background: var(--accent-warning);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Intermediate Results */
+        .intermediate-results {
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .intermediate-results.active {
+            display: flex;
+        }
+
+        .intermediate-results label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .step-btn {
+            padding: 3px 10px;
+            font-size: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .step-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .step-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .step-btn.error {
+            border-color: var(--accent-error);
+            color: var(--accent-error);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .editors-container {
+                flex-direction: column;
+            }
+
+            .input-panels, .output-panel {
+                width: 100%;
+                height: 50%;
+            }
+
+            .input-panels {
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        .hidden-input { display: none; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">X</div>
+            <div>
+                <h1>XSLT Workbench</h1>
+                <span>XSLT 1.0 Transformation Tool</span>
+            </div>
+        </div>
+        
+        <div class="header-controls">
+            <!-- Theme Toggle -->
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <span class="theme-label">Dark</span>
+            </button>
+            
+            <div class="control-group">
+                <label for="xslt-count">XSLT Steps:</label>
+                <select id="xslt-count">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select>
+            </div>
+            
+            <label class="btn btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>
+                </svg>
+                ZIP
+                <input type="file" accept=".zip" class="hidden-input" id="zip-upload" onchange="handleZipUpload(this)">
+            </label>
+            
+            <button class="btn btn-success" onclick="runTransformation()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                Run
+            </button>
+            
+            <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+            <button class="btn btn-secondary" onclick="downloadResult()">Download</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <div class="editors-container">
+            <!-- Input Panels -->
+            <div class="input-panels">
+                <!-- XML Input -->
+                <div class="editor-panel" id="xml-panel" style="flex: 0.4;">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>XML Input</h3>
+                            <span class="panel-badge" id="xml-size">0 bytes</span>
+                        </div>
+                        <div class="panel-actions">
+                            <button class="panel-btn" onclick="loadSampleXml()">Sample</button>
+                            <label class="panel-btn">
+                                Upload
+                                <input type="file" accept=".xml" class="hidden-input" onchange="loadFile(this, 'xml')">
+                            </label>
+                            <button class="panel-btn danger" onclick="clearEditor('xml')">Clear</button>
+                        </div>
+                    </div>
+                    <div class="editor-wrapper" id="xml-wrapper">
+                        <div class="drop-overlay" id="xml-drop-overlay">
+                            <div class="drop-overlay-content">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>
+                                </svg>
+                                <p>Drop XML file here</p>
+                            </div>
+                        </div>
+                        <textarea id="xml-editor"></textarea>
+                    </div>
+                </div>
+
+                <!-- XSLT Panels -->
+                <div class="xslt-panels" id="xslt-panels"></div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="output-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <h3>Output</h3>
+                        <span class="panel-badge" id="output-size">0 bytes</span>
+                    </div>
+                </div>
+                
+                <!-- Batch Navigation -->
+                <div class="batch-nav" id="batch-nav">
+                    <span class="batch-nav-label">Batch:</span>
+                    <div class="batch-nav-buttons">
+                        <button class="nav-btn" id="nav-prev" onclick="navigateBatch(-1)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+                        <span class="batch-file-name" id="batch-file-name">file.xml</span>
+                        <button class="nav-btn" id="nav-next" onclick="navigateBatch(1)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                    <span class="batch-counter" id="batch-counter">1/1</span>
+                    <button class="btn btn-secondary" onclick="downloadBatchZip()" style="margin-left: auto; padding: 4px 10px; font-size: 11px;">ZIP</button>
+                </div>
+                
+                <div class="output-tabs">
+                    <button class="output-tab active" data-view="code" onclick="switchOutputView('code')">Code</button>
+                    <button class="output-tab" data-view="html" onclick="switchOutputView('html')">HTML Preview</button>
+                    <button class="output-tab" data-view="tree" onclick="switchOutputView('tree')">Formatted</button>
+                </div>
+                
+                <div class="intermediate-results" id="intermediate-results">
+                    <label>Steps:</label>
+                    <div id="step-buttons"></div>
+                </div>
+                
+                <div class="output-content">
+                    <div class="output-view active" id="output-code">
+                        <textarea id="output-editor"></textarea>
+                    </div>
+                    <div class="output-view" id="output-html">
+                        <div class="html-preview">
+                            <iframe id="html-frame" sandbox="allow-same-origin allow-scripts"></iframe>
+                        </div>
+                    </div>
+                    <div class="output-view" id="output-tree">
+                        <textarea id="tree-editor"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-text">Ready</span>
+            </div>
+            <div class="status-item">
+                <span id="transform-time"></span>
+            </div>
+        </div>
+    </main>
+
+    <!-- CodeMirror Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/xml-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchtags.min.js"></script>
+
+    <script>
+        // ============================================================
+        // Theme Management
+        // ============================================================
+        function initTheme() {
+            // Check URL parameter first
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlTheme = urlParams.get('theme');
+            
+            if (urlTheme === 'dark' || urlTheme === 'light') {
+                // URL parameter takes precedence and saves to localStorage
+                localStorage.setItem('xslt-workbench-theme', urlTheme);
+                applyTheme(urlTheme);
+            } else {
+                // Fall back to localStorage or default to light
+                const savedTheme = localStorage.getItem('xslt-workbench-theme') || 'light';
+                applyTheme(savedTheme);
+            }
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const label = document.querySelector('.theme-label');
+            if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = current === 'dark' ? 'light' : 'dark';
+            applyTheme(newTheme);
+            localStorage.setItem('xslt-workbench-theme', newTheme);
+            
+            // Update URL without reloading
+            const url = new URL(window.location);
+            url.searchParams.set('theme', newTheme);
+            window.history.replaceState({}, '', url);
+            
+            refreshEditors();
+        }
+
+        function refreshEditors() {
+            if (xmlEditor) xmlEditor.refresh();
+            if (outputEditor) outputEditor.refresh();
+            if (treeEditor) treeEditor.refresh();
+            xsltEditors.forEach(e => e && e.refresh());
+        }
+
+        initTheme();
+
+        // ============================================================
+        // State
+        // ============================================================
+        let xmlEditor, outputEditor, treeEditor;
+        let xsltEditors = [];
+        let intermediateResults = [];
+        let currentXsltCount = 3;
+        let batchMode = false;
+        let batchResults = [];
+        let currentBatchIndex = 0;
+
+        // ============================================================
+        // FIXED: Drop Handler with Proper Mutex
+        // ============================================================
+        const DropHandler = {
+            // Track which zones are currently being processed
+            _processing: {},
+            // Track the last processed file name per zone to detect duplicates
+            _lastFile: {},
+            
+            isProcessing(zoneId) {
+                return this._processing[zoneId] === true;
+            },
+            
+            startProcessing(zoneId, fileName) {
+                // Check if we just processed this exact file
+                const lastFile = this._lastFile[zoneId];
+                const now = Date.now();
+                if (lastFile && lastFile.name === fileName && (now - lastFile.time) < 1000) {
+                    console.log('Duplicate drop detected, ignoring:', fileName);
+                    return false;
+                }
+                
+                if (this.isProcessing(zoneId)) {
+                    console.log('Already processing drop for:', zoneId);
+                    return false;
+                }
+                
+                this._processing[zoneId] = true;
+                this._lastFile[zoneId] = { name: fileName, time: now };
+                console.log('Started processing drop for:', zoneId, fileName);
+                return true;
+            },
+            
+            endProcessing(zoneId) {
+                this._processing[zoneId] = false;
+                console.log('Ended processing for:', zoneId);
+            }
+        };
+
+        // ============================================================
+        // Initialization
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing XSLT Workbench...');
+            
+            initializeEditors();
+            console.log('Editors initialized');
+            
+            setupGlobalDragDrop();
+            console.log('Global drag-drop prevention set up');
+            
+            setupDropZone('xml-wrapper', 'xml-drop-overlay', 'xml', setXmlContent);
+            console.log('XML drop zone set up');
+            
+            updateXsltPanels(currentXsltCount);
+            console.log('XSLT panels created');
+            
+            document.getElementById('xslt-count').addEventListener('change', function(e) {
+                currentXsltCount = parseInt(e.target.value);
+                updateXsltPanels(currentXsltCount);
+            });
+            
+            console.log('XSLT Workbench ready!');
+        });
+
+        const editorConfig = {
+            lineNumbers: true,
+            mode: 'xml',
+            lineWrapping: false,
+            foldGutter: true,
+            gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
+            autoCloseTags: true,
+            matchTags: { bothTags: true },
+            tabSize: 2,
+            indentWithTabs: false
+        };
+
+        function initializeEditors() {
+            xmlEditor = CodeMirror.fromTextArea(document.getElementById('xml-editor'), editorConfig);
+            xmlEditor.getWrapperElement().classList.add('cm-s-custom');
+            xmlEditor.on('change', () => updateSize('xml'));
+
+            outputEditor = CodeMirror.fromTextArea(document.getElementById('output-editor'), {
+                ...editorConfig, readOnly: true
+            });
+            outputEditor.getWrapperElement().classList.add('cm-s-custom');
+
+            treeEditor = CodeMirror.fromTextArea(document.getElementById('tree-editor'), {
+                ...editorConfig, readOnly: true
+            });
+            treeEditor.getWrapperElement().classList.add('cm-s-custom');
+        }
+
+        // ============================================================
+        // FIXED: Drag & Drop System
+        // ============================================================
+        function setupGlobalDragDrop() {
+            // Prevent default browser behavior for drag/drop on entire document
+            document.addEventListener('dragover', e => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+            document.addEventListener('drop', e => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+        }
+
+        function setupDropZone(wrapperId, overlayId, zoneId, callback) {
+            const wrapper = document.getElementById(wrapperId);
+            const overlay = document.getElementById(overlayId);
+            
+            if (!wrapper || !overlay) {
+                console.error('Drop zone elements not found:', wrapperId, overlayId);
+                return;
+            }
+
+            let enterCount = 0;
+
+            // Drag enter - show overlay
+            wrapper.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                enterCount++;
+                overlay.classList.add('visible');
+            }, false);
+
+            // Drag over - required for drop to work
+            wrapper.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.dataTransfer.dropEffect = 'copy';
+            }, false);
+
+            // Drag leave - hide overlay when leaving
+            wrapper.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                enterCount--;
+                if (enterCount <= 0) {
+                    enterCount = 0;
+                    overlay.classList.remove('visible');
+                }
+            }, false);
+
+            // Drop - handle the file
+            wrapper.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                
+                enterCount = 0;
+                overlay.classList.remove('visible');
+
+                console.log('Drop event on:', zoneId);
+
+                // Get files from the drop
+                const dt = e.dataTransfer;
+                if (!dt || !dt.files || dt.files.length === 0) {
+                    console.log('No files in drop');
+                    return;
+                }
+
+                const file = dt.files[0];
+                console.log('File dropped:', file.name, file.type, file.size);
+                
+                // Use mutex to prevent double processing
+                if (!DropHandler.startProcessing(zoneId, file.name)) {
+                    return;
+                }
+
+                // Read the file
+                const reader = new FileReader();
+                
+                reader.onload = function(evt) {
+                    console.log('File read complete:', file.name);
+                    try {
+                        callback(evt.target.result);
+                    } catch (err) {
+                        console.error('Callback error:', err);
+                    }
+                    // Delay clearing the processing flag
+                    setTimeout(function() {
+                        DropHandler.endProcessing(zoneId);
+                    }, 500);
+                };
+                
+                reader.onerror = function(err) {
+                    console.error('File read error:', err);
+                    DropHandler.endProcessing(zoneId);
+                };
+                
+                reader.readAsText(file);
+            }, false);
+            
+            console.log('Drop zone initialized:', zoneId);
+        }
+
+        function setXmlContent(content) {
+            console.log('Setting XML content, length:', content.length);
+            xmlEditor.setValue(content);
+            updateSize('xml');
+            batchMode = false;
+            window.batchXmlFiles = null;
+            document.getElementById('batch-nav').classList.remove('active');
+        }
+
+        function setXsltContent(index, content) {
+            console.log('Setting XSLT content for index:', index, 'length:', content.length);
+            if (xsltEditors[index]) {
+                xsltEditors[index].setValue(content);
+                updateSize('xslt', index);
+            } else {
+                console.error('XSLT editor not found at index:', index);
+            }
+        }
+
+        // ============================================================
+        // XSLT Panel Management
+        // ============================================================
+        function createXsltPanelHtml(index) {
+            return '<div class="editor-panel xslt-panel" id="xslt-panel-' + index + '">' +
+                '<div class="panel-header">' +
+                    '<div class="panel-title">' +
+                        '<h3>XSLT ' + (index + 1) + '</h3>' +
+                        '<span class="panel-badge" id="xslt-size-' + index + '">0 bytes</span>' +
+                    '</div>' +
+                    '<div class="panel-actions">' +
+                        '<button class="panel-btn" onclick="loadSampleXslt(' + index + ')">Sample</button>' +
+                        '<label class="panel-btn">' +
+                            'Upload' +
+                            '<input type="file" accept=".xsl,.xslt" class="hidden-input" onchange="loadFile(this, \'xslt\', ' + index + ')">' +
+                        '</label>' +
+                        '<button class="panel-btn danger" onclick="clearEditor(\'xslt\', ' + index + ')">Clear</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="editor-wrapper" id="xslt-wrapper-' + index + '">' +
+                    '<div class="drop-overlay" id="xslt-drop-overlay-' + index + '">' +
+                        '<div class="drop-overlay-content">' +
+                            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                                '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>' +
+                            '</svg>' +
+                            '<p>Drop XSLT file here</p>' +
+                        '</div>' +
+                    '</div>' +
+                    '<textarea id="xslt-editor-' + index + '"></textarea>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function updateXsltPanels(count) {
+            console.log('Updating XSLT panels, count:', count);
+            const container = document.getElementById('xslt-panels');
+            const savedContent = xsltEditors.map(function(e) { return e ? e.getValue() : ''; });
+            
+            xsltEditors.forEach(function(e) { if (e) e.toTextArea(); });
+            xsltEditors = [];
+            
+            var html = '';
+            for (var i = 0; i < count; i++) {
+                html += createXsltPanelHtml(i);
+            }
+            container.innerHTML = html;
+            
+            for (var i = 0; i < count; i++) {
+                var editor = CodeMirror.fromTextArea(
+                    document.getElementById('xslt-editor-' + i), 
+                    editorConfig
+                );
+                editor.getWrapperElement().classList.add('cm-s-custom');
+                
+                // Use closure to capture index
+                (function(idx) {
+                    editor.on('change', function() { updateSize('xslt', idx); });
+                })(i);
+                
+                if (savedContent[i]) editor.setValue(savedContent[i]);
+                xsltEditors.push(editor);
+                
+                // Setup drop zone with closure for index
+                (function(idx) {
+                    setupDropZone(
+                        'xslt-wrapper-' + idx, 
+                        'xslt-drop-overlay-' + idx, 
+                        'xslt-' + idx, 
+                        function(content) { setXsltContent(idx, content); }
+                    );
+                })(i);
+            }
+            console.log('XSLT panels updated, editors:', xsltEditors.length);
+        }
+
+        // ============================================================
+        // Clear & File Operations
+        // ============================================================
+        function clearEditor(type, index = 0) {
+            if (type === 'xml') {
+                xmlEditor.setValue('');
+                updateSize('xml');
+                batchMode = false;
+                window.batchXmlFiles = null;
+                document.getElementById('batch-nav').classList.remove('active');
+            } else if (type === 'xslt' && xsltEditors[index]) {
+                xsltEditors[index].setValue('');
+                updateSize('xslt', index);
+            }
+        }
+
+        function loadFile(input, type, index = 0) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if (type === 'xml') {
+                    setXmlContent(e.target.result);
+                } else if (type === 'xslt') {
+                    setXsltContent(index, e.target.result);
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function updateSize(type, index = 0) {
+            let content, element;
+            if (type === 'xml') {
+                content = xmlEditor.getValue();
+                element = document.getElementById('xml-size');
+            } else if (type === 'xslt') {
+                content = xsltEditors[index]?.getValue() || '';
+                element = document.getElementById(`xslt-size-${index}`);
+            } else if (type === 'output') {
+                content = outputEditor.getValue();
+                element = document.getElementById('output-size');
+            }
+            
+            if (element && content !== undefined) {
+                const bytes = new Blob([content]).size;
+                element.textContent = formatBytes(bytes);
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 bytes';
+            const k = 1024;
+            const sizes = ['bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // ============================================================
+        // ZIP Batch Processing
+        // ============================================================
+        async function handleZipUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            setStatus('processing', 'Extracting ZIP...');
+            
+            try {
+                const zip = await JSZip.loadAsync(file);
+                const xmlFiles = [];
+                
+                for (const [path, zipEntry] of Object.entries(zip.files)) {
+                    if (!zipEntry.dir && path.toLowerCase().endsWith('.xml')) {
+                        const content = await zipEntry.async('string');
+                        xmlFiles.push({ name: path.split('/').pop(), path, content });
+                    }
+                }
+                
+                if (xmlFiles.length === 0) {
+                    setStatus('error', 'No XML files found in ZIP');
+                    return;
+                }
+                
+                setStatus('success', `Found ${xmlFiles.length} XML file(s). Click Run to process.`);
+                window.batchXmlFiles = xmlFiles;
+                batchMode = true;
+                xmlEditor.setValue(xmlFiles[0].content);
+                updateSize('xml');
+            } catch (error) {
+                setStatus('error', 'Failed to read ZIP: ' + error.message);
+            }
+            
+            input.value = '';
+        }
+
+        async function runBatchTransformation() {
+            if (!window.batchXmlFiles?.length) return;
+            
+            batchResults = [];
+            const startTime = performance.now();
+            
+            const activeXslts = [];
+            for (let i = 0; i < currentXsltCount; i++) {
+                const xslt = xsltEditors[i].getValue().trim();
+                if (xslt) activeXslts.push({ index: i, content: xslt });
+            }
+
+            if (activeXslts.length === 0) {
+                setStatus('error', 'At least one XSLT script is required');
+                return;
+            }
+
+            setStatus('processing', `Processing ${window.batchXmlFiles.length} files...`);
+            
+            for (const xmlFile of window.batchXmlFiles) {
+                try {
+                    let currentXml = xmlFile.content;
+                    for (const { content } of activeXslts) {
+                        currentXml = transform(currentXml, content);
+                    }
+                    batchResults.push({ name: xmlFile.name, success: true, output: currentXml });
+                } catch (error) {
+                    batchResults.push({ name: xmlFile.name, success: false, output: `Error: ${error.message}` });
+                }
+            }
+            
+            const duration = (performance.now() - startTime).toFixed(1);
+            const successCount = batchResults.filter(r => r.success).length;
+            
+            document.getElementById('transform-time').textContent = `${duration}ms`;
+            setStatus('success', `Processed ${batchResults.length} files (${successCount} OK)`);
+            
+            currentBatchIndex = 0;
+            showBatchResult(0);
+            updateBatchNav();
+        }
+
+        function showBatchResult(index) {
+            if (index < 0 || index >= batchResults.length) return;
+            currentBatchIndex = index;
+            displayOutput(batchResults[index].output);
+            updateBatchNav();
+        }
+
+        function navigateBatch(delta) {
+            const newIndex = currentBatchIndex + delta;
+            if (newIndex >= 0 && newIndex < batchResults.length) {
+                showBatchResult(newIndex);
+            }
+        }
+
+        function updateBatchNav() {
+            const nav = document.getElementById('batch-nav');
+            const fileName = document.getElementById('batch-file-name');
+            const counter = document.getElementById('batch-counter');
+            const prevBtn = document.getElementById('nav-prev');
+            const nextBtn = document.getElementById('nav-next');
+            
+            if (batchResults.length > 0) {
+                nav.classList.add('active');
+                const result = batchResults[currentBatchIndex];
+                fileName.textContent = result.name + (result.success ? '' : ' ❌');
+                fileName.style.color = result.success ? '' : 'var(--accent-error)';
+                counter.textContent = `${currentBatchIndex + 1}/${batchResults.length}`;
+                prevBtn.disabled = currentBatchIndex === 0;
+                nextBtn.disabled = currentBatchIndex === batchResults.length - 1;
+            } else {
+                nav.classList.remove('active');
+            }
+        }
+
+        async function downloadBatchZip() {
+            if (batchResults.length === 0) return alert('No batch results');
+            
+            const zip = new JSZip();
+            for (const result of batchResults) {
+                const isHtml = result.output.trim().toLowerCase().startsWith('<!doctype html') || 
+                              result.output.trim().toLowerCase().startsWith('<html');
+                const ext = result.success ? (isHtml ? '.html' : '.xml') : '.error.txt';
+                const outputName = result.name.replace(/\.xml$/i, '_output' + ext);
+                zip.file(outputName, result.output);
+            }
+            
+            const content = await zip.generateAsync({ type: 'blob' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(content);
+            a.download = 'xslt_output.zip';
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        // ============================================================
+        // Transformation
+        // ============================================================
+        function runTransformation() {
+            if (batchMode && window.batchXmlFiles?.length > 1) {
+                runBatchTransformation();
+                return;
+            }
+            
+            setStatus('processing', 'Processing...');
+            intermediateResults = [];
+            batchResults = [];
+            document.getElementById('batch-nav').classList.remove('active');
+            
+            const startTime = performance.now();
+            
+            try {
+                let currentXml = xmlEditor.getValue();
+                if (!currentXml.trim()) throw new Error('XML input is empty');
+
+                const activeXslts = [];
+                for (let i = 0; i < currentXsltCount; i++) {
+                    const xslt = xsltEditors[i].getValue().trim();
+                    if (xslt) activeXslts.push({ index: i, content: xslt });
+                }
+
+                if (activeXslts.length === 0) throw new Error('At least one XSLT required');
+
+                for (const { index, content } of activeXslts) {
+                    try {
+                        currentXml = transform(currentXml, content);
+                        intermediateResults.push({ step: index + 1, success: true, output: currentXml });
+                    } catch (e) {
+                        intermediateResults.push({ step: index + 1, success: false, error: e.message });
+                        throw new Error(`XSLT ${index + 1} failed: ${e.message}`);
+                    }
+                }
+
+                displayOutput(currentXml);
+                updateStepButtons();
+                
+                const duration = (performance.now() - startTime).toFixed(1);
+                document.getElementById('transform-time').textContent = `${duration}ms`;
+                setStatus('success', `Done (${activeXslts.length} step${activeXslts.length > 1 ? 's' : ''})`);
+
+            } catch (error) {
+                setStatus('error', error.message);
+                outputEditor.setValue(`Error: ${error.message}`);
+                updateStepButtons();
+            }
+        }
+
+        function transform(xmlString, xsltString) {
+            const parser = new DOMParser();
+            
+            const xmlDoc = parser.parseFromString(xmlString, 'application/xml');
+            if (xmlDoc.querySelector('parsererror')) {
+                throw new Error('XML parsing error');
+            }
+
+            const xsltDoc = parser.parseFromString(xsltString, 'application/xml');
+            if (xsltDoc.querySelector('parsererror')) {
+                throw new Error('XSLT parsing error');
+            }
+
+            const processor = new XSLTProcessor();
+            processor.importStylesheet(xsltDoc);
+            
+            const resultDoc = processor.transformToDocument(xmlDoc);
+            if (!resultDoc) throw new Error('Transformation produced no output');
+
+            return new XMLSerializer().serializeToString(resultDoc);
+        }
+
+        function displayOutput(content) {
+            outputEditor.setValue(content);
+            updateSize('output');
+            
+            try {
+                treeEditor.setValue(formatXml(content));
+            } catch (e) {
+                treeEditor.setValue(content);
+            }
+            
+            document.getElementById('html-frame').srcdoc = content;
+        }
+
+        function formatXml(xml) {
+            let formatted = '', pad = 0;
+            const PADDING = '  ';
+            xml = xml.replace(/(>)(<)(\/*)/g, '$1\n$2$3');
+            
+            xml.split('\n').forEach(node => {
+                let indent = 0;
+                if (node.match(/.+<\/\w[^>]*>$/)) indent = 0;
+                else if (node.match(/^<\/\w/)) { if (pad !== 0) pad -= 1; }
+                else if (node.match(/^<\w([^>]*[^\/])?>.*$/)) indent = 1;
+                
+                formatted += PADDING.repeat(pad) + node + '\n';
+                pad += indent;
+            });
+            
+            return formatted.trim();
+        }
+
+        // ============================================================
+        // Step Navigation
+        // ============================================================
+        function updateStepButtons() {
+            const container = document.getElementById('step-buttons');
+            const resultsDiv = document.getElementById('intermediate-results');
+            
+            if (intermediateResults.length <= 1) {
+                resultsDiv.classList.remove('active');
+                return;
+            }
+            
+            resultsDiv.classList.add('active');
+            container.innerHTML = intermediateResults.map((result, i) => {
+                const isLast = i === intermediateResults.length - 1;
+                const className = result.success ? (isLast ? 'active' : '') : 'error';
+                return `<button class="step-btn ${className}" onclick="showStep(${i})">
+                    Step ${result.step}${result.success ? '' : ' ❌'}
+                </button>`;
+            }).join('');
+        }
+
+        function showStep(index) {
+            const result = intermediateResults[index];
+            if (result?.success) displayOutput(result.output);
+            
+            document.querySelectorAll('.step-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+        }
+
+        // ============================================================
+        // Output Views
+        // ============================================================
+        function switchOutputView(view) {
+            document.querySelectorAll('.output-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.view === view);
+            });
+            document.querySelectorAll('.output-view').forEach(v => {
+                v.classList.toggle('active', v.id === `output-${view}`);
+            });
+            
+            if (view === 'code') outputEditor.refresh();
+            else if (view === 'tree') treeEditor.refresh();
+        }
+
+        // ============================================================
+        // Status
+        // ============================================================
+        function setStatus(type, message) {
+            document.getElementById('status-dot').className = 'status-dot ' + type;
+            document.getElementById('status-text').textContent = message;
+        }
+
+        // ============================================================
+        // Samples
+        // ============================================================
+        function loadSampleXml() {
+            setXmlContent(`<?xml version="1.0" encoding="UTF-8"?>
+<catalog>
+    <book id="bk101">
+        <author>Gambardella, Matthew</author>
+        <title>XML Developer's Guide</title>
+        <genre>Computer</genre>
+        <price>44.95</price>
+        <publish_date>2000-10-01</publish_date>
+    </book>
+    <book id="bk102">
+        <author>Ralls, Kim</author>
+        <title>Midnight Rain</title>
+        <genre>Fantasy</genre>
+        <price>5.95</price>
+        <publish_date>2000-12-16</publish_date>
+    </book>
+    <book id="bk103">
+        <author>Corets, Eva</author>
+        <title>Maeve Ascendant</title>
+        <genre>Fantasy</genre>
+        <price>5.95</price>
+        <publish_date>2000-11-17</publish_date>
+    </book>
+</catalog>`);
+        }
+
+        function loadSampleXslt(index) {
+            const samples = [
+`<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:output method="html" indent="yes"/>
+    <xsl:template match="/">
+        <html>
+            <head><title>Book Catalog</title>
+            <style>
+                body { font-family: Arial; margin: 20px; }
+                table { border-collapse: collapse; width: 100%; }
+                th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+                th { background: #0a6ed1; color: white; }
+            </style></head>
+            <body>
+                <h1>Book Catalog</h1>
+                <table>
+                    <tr><th>Title</th><th>Author</th><th>Genre</th><th>Price</th></tr>
+                    <xsl:for-each select="catalog/book">
+                        <tr>
+                            <td><xsl:value-of select="title"/></td>
+                            <td><xsl:value-of select="author"/></td>
+                            <td><xsl:value-of select="genre"/></td>
+                            <td>$<xsl:value-of select="price"/></td>
+                        </tr>
+                    </xsl:for-each>
+                </table>
+            </body>
+        </html>
+    </xsl:template>
+</xsl:stylesheet>`,
+`<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:output method="xml" indent="yes"/>
+    <xsl:template match="@*|node()">
+        <xsl:copy><xsl:apply-templates select="@*|node()"/></xsl:copy>
+    </xsl:template>
+    <xsl:template match="book[genre != 'Fantasy']"/>
+</xsl:stylesheet>`,
+`<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:output method="xml" indent="yes"/>
+    <xsl:template match="@*|node()">
+        <xsl:copy><xsl:apply-templates select="@*|node()"/></xsl:copy>
+    </xsl:template>
+    <xsl:template match="book">
+        <book><xsl:apply-templates select="@*|*"/>
+            <discounted_price><xsl:value-of select="format-number(price * 0.8, '#.00')"/></discounted_price>
+        </book>
+    </xsl:template>
+</xsl:stylesheet>`,
+`<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:output method="xml" indent="yes"/>
+    <xsl:template match="catalog">
+        <catalog>
+            <xsl:apply-templates select="book">
+                <xsl:sort select="price" data-type="number" order="ascending"/>
+            </xsl:apply-templates>
+        </catalog>
+    </xsl:template>
+    <xsl:template match="book"><xsl:copy-of select="."/></xsl:template>
+</xsl:stylesheet>`,
+`<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:output method="xml" indent="yes"/>
+    <xsl:template match="/">
+        <summary>
+            <total_books><xsl:value-of select="count(//book)"/></total_books>
+            <genres>
+                <xsl:for-each select="//genre[not(. = preceding::genre)]">
+                    <genre><name><xsl:value-of select="."/></name>
+                    <count><xsl:value-of select="count(//book[genre = current()])"/></count></genre>
+                </xsl:for-each>
+            </genres>
+        </summary>
+    </xsl:template>
+</xsl:stylesheet>`
+            ];
+            
+            if (xsltEditors[index]) {
+                xsltEditors[index].setValue(samples[index] || samples[0]);
+                updateSize('xslt', index);
+            }
+        }
+
+        // ============================================================
+        // Utility
+        // ============================================================
+        function clearAll() {
+            xmlEditor.setValue('');
+            xsltEditors.forEach(e => e.setValue(''));
+            outputEditor.setValue('');
+            treeEditor.setValue('');
+            document.getElementById('html-frame').srcdoc = '';
+            intermediateResults = [];
+            batchResults = [];
+            batchMode = false;
+            window.batchXmlFiles = null;
+            document.getElementById('intermediate-results').classList.remove('active');
+            document.getElementById('batch-nav').classList.remove('active');
+            setStatus('', 'Ready');
+            document.getElementById('transform-time').textContent = '';
+            updateSize('xml');
+            xsltEditors.forEach((_, i) => updateSize('xslt', i));
+        }
+
+        function downloadResult() {
+            const content = outputEditor.getValue();
+            if (!content) return alert('No output');
+
+            const isHtml = content.trim().toLowerCase().startsWith('<!doctype html') || 
+                          content.trim().toLowerCase().startsWith('<html');
+            
+            const blob = new Blob([content], { type: isHtml ? 'text/html' : 'application/xml' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `output.${isHtml ? 'html' : 'xml'}`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        // Keyboard shortcut
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runTransformation();
+            }
+        });
+    </script>
+</body>
+</html>
